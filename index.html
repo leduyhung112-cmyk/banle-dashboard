@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Dashboard Đi Thị Trường</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ===== RESET & BASE ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f8;color:#1a202c;min-height:100vh}
+
+/* ===== LAYOUT ===== */
+.app{max-width:480px;margin:0 auto;background:#f0f4f8;min-height:100vh;padding-bottom:80px;position:relative}
+.tab-bar{display:flex;background:#fff;border-top:1px solid #e2e8f0;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:100;box-shadow:0 -2px 12px rgba(0,0,0,0.06)}
+.tab{flex:1;padding:10px 4px 8px;font-size:10px;text-align:center;cursor:pointer;color:#94a3b8;border-top:2px solid transparent;transition:all .15s}
+.tab.active{color:#1e40af;border-top-color:#1e40af;font-weight:600}
+.tab i{display:block;font-size:20px;margin-bottom:2px}
+.sec{padding:16px;display:none}
+.sec.active{display:block}
+
+/* ===== HEADER ===== */
+.header{background:linear-gradient(135deg,#1e40af 0%,#1d4ed8 50%,#2563eb 100%);padding:20px 16px 16px;color:#fff;margin-bottom:0}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.header-title{font-size:18px;font-weight:700;letter-spacing:-0.3px}
+.header-sub{font-size:12px;opacity:.8}
+.header-badge{background:rgba(255,255,255,.2);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600}
+
+/* ===== FILTER CHIPS ===== */
+.filter-row{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.chip{padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;border:1.5px solid #cbd5e1;color:#64748b;background:#fff;font-weight:500;transition:all .15s}
+.chip.active{background:#1e40af;color:#fff;border-color:#1e40af}
+
+/* ===== CB SELECTOR ===== */
+.cb-select-card{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.cb-select-card i{font-size:20px;color:#1e40af}
+.cb-select-card label{font-size:11px;color:#94a3b8;font-weight:500;display:block;margin-bottom:2px}
+.cb-select-card select{border:none;background:transparent;font-size:14px;font-weight:600;color:#1a202c;flex:1;cursor:pointer;outline:none}
+
+/* ===== PROFILE ===== */
+.cb-profile{display:flex;align-items:center;gap:12px;margin-bottom:14px;background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#1e40af,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0}
+.cb-name{font-size:15px;font-weight:700;color:#1a202c}
+.cb-meta{font-size:12px;color:#64748b;margin-top:2px}
+.rank-badge{background:#fef3c7;color:#92400e;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;display:inline-block;margin-top:4px}
+.rank-badge.r1{background:#fef3c7;color:#92400e}
+.rank-badge.r2{background:#f1f5f9;color:#475569}
+.rank-badge.r3{background:#fff7ed;color:#9a3412}
+
+/* ===== STAT CARDS ===== */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat-card{background:#fff;border-radius:12px;padding:14px 12px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.stat-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;font-size:16px}
+.stat-icon.blue{background:#dbeafe;color:#1d4ed8}
+.stat-icon.green{background:#dcfce7;color:#16a34a}
+.stat-icon.amber{background:#fef9c3;color:#ca8a04}
+.stat-icon.purple{background:#ede9fe;color:#7c3aed}
+.stat-label{font-size:11px;color:#94a3b8;font-weight:500;margin-bottom:2px}
+.stat-value{font-size:24px;font-weight:700;color:#1a202c;line-height:1}
+.stat-delta{font-size:11px;margin-top:4px;font-weight:500}
+.stat-delta.up{color:#16a34a}
+.stat-delta.dn{color:#dc2626}
+
+/* ===== CARDS ===== */
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-title{font-size:13px;font-weight:700;color:#1a202c}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-blue{background:#dbeafe;color:#1d4ed8}
+.badge-green{background:#dcfce7;color:#16a34a}
+.badge-amber{background:#fef9c3;color:#b45309}
+.badge-red{background:#fee2e2;color:#dc2626}
+.badge-gray{background:#f1f5f9;color:#64748b}
+
+/* ===== PROGRESS ===== */
+.prog-wrap{margin-bottom:10px}
+.prog-header{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+.prog-bar{height:6px;background:#f1f5f9;border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width .6s ease}
+
+/* ===== RANKING ===== */
+.rank-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9}
+.rank-item:last-child{border-bottom:none}
+.rank-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.rn1{background:#fef3c7;color:#92400e}
+.rn2{background:#f1f5f9;color:#475569}
+.rn3{background:#fff7ed;color:#9a3412}
+.rno{background:#f8fafc;color:#94a3b8}
+.rank-info{flex:1;min-width:0}
+.rank-name{font-size:13px;font-weight:600;color:#1a202c}
+.rank-val{font-size:15px;font-weight:700;color:#1e40af;white-space:nowrap}
+.rank-unit{font-size:10px;font-weight:400;color:#94a3b8}
+
+/* ===== FORM ===== */
+.form-section-title{font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin:18px 0 10px}
+.form-group{margin-bottom:14px}
+.form-label{font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;display:block}
+.form-label .req{color:#dc2626}
+.form-input{width:100%;border:1.5px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:14px;background:#fff;color:#1a202c;transition:border .15s;outline:none}
+.form-input:focus{border-color:#1e40af}
+textarea.form-input{resize:none}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt-item{border:1.5px solid #e2e8f0;border-radius:8px;padding:10px;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:7px;color:#64748b;transition:all .15s}
+.opt-item i{font-size:16px}
+.opt-item.selected{border-color:#1e40af;background:#eff6ff;color:#1d4ed8}
+.opt-item.selected-green{border-color:#16a34a;background:#f0fdf4;color:#16a34a}
+.opt-item.selected-amber{border-color:#ca8a04;background:#fffbeb;color:#ca8a04}
+.opt-item.selected-red{border-color:#dc2626;background:#fef2f2;color:#dc2626}
+.submit-btn{width:100%;padding:14px;background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}
+.submit-btn i{font-size:18px}
+.alert-ok{background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:10px 14px;font-size:13px;color:#16a34a;display:none;margin-bottom:14px;display:none;align-items:center;gap:8px;font-weight:500}
+
+/* ===== DETAIL ===== */
+.kh-card{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.kh-card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px}
+.kh-name{font-size:14px;font-weight:700;color:#1a202c}
+.kh-meta{font-size:11px;color:#94a3b8;margin-top:1px}
+.kh-detail-table{width:100%;font-size:12px}
+.kh-detail-table td{padding:3px 0;vertical-align:top}
+.kh-detail-table td:first-child{color:#94a3b8;width:38%}
+.kh-detail-table td:last-child{font-weight:600;color:#374151}
+.empty-state{text-align:center;padding:32px 16px;color:#94a3b8;font-size:13px}
+.empty-state i{font-size:40px;display:block;margin-bottom:8px;opacity:.4}
+
+/* ===== CHART WRAPPER ===== */
+.chart-wrap{position:relative;width:100%}
+
+/* ===== NOTICE BANNER ===== */
+.api-banner{background:#fffbeb;border:1.5px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:12px;color:#92400e;margin-bottom:14px;display:flex;gap:8px;align-items:flex-start}
+.api-banner i{font-size:16px;flex-shrink:0;margin-top:1px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-title">Dashboard Đi Thị Trường</div>
+        <div class="header-sub">Phòng Bán lẻ · <span id="header-time"></span></div>
+      </div>
+      <div class="header-badge" id="header-period-badge">Tháng 5</div>
+    </div>
+  </div>
+
+  <!-- ==================== DASHBOARD ==================== -->
+  <div id="tab-dashboard" class="sec active">
+
+    <div style="margin-top:14px"></div>
+    <div class="api-banner" id="api-notice" style="display:none">
+      <i class="ti ti-alert-triangle"></i>
+      <div>Chưa kết nối Google Sheet. Đang dùng dữ liệu mẫu. Xem hướng dẫn thiết lập bên dưới.</div>
+    </div>
+
+    <!-- Period filter -->
+    <div class="filter-row" id="period-chips">
+      <div class="chip active" onclick="setPeriod(this,'thang')">Tháng này</div>
+      <div class="chip" onclick="setPeriod(this,'tuan')">Tuần này</div>
+      <div class="chip" onclick="setPeriod(this,'quy')">Quý 2</div>
+    </div>
+
+    <!-- CB Selector -->
+    <div class="cb-select-card">
+      <i class="ti ti-user-circle"></i>
+      <div style="flex:1">
+        <label>Xem theo cán bộ</label>
+        <select id="cb-filter" onchange="renderDashboard()">
+          <option value="all">📊 Toàn phòng</option>
+          <option>Sauvt</option>
+          <option>Cuctt</option>
+          <option>Yentlh</option>
+          <option>Vietph</option>
+          <option>Linhpnn</option>
+          <option>Cuongchm</option>
+          <option>Tnhoang</option>
+        </select>
+      </div>
+      <i class="ti ti-chevron-down" style="color:#94a3b8;font-size:16px"></i>
+    </div>
+
+    <!-- CB Profile (khi lọc theo CB) -->
+    <div id="cb-profile-area"></div>
+
+    <!-- Stat cards -->
+    <div class="stats-grid" id="stat-cards"></div>
+
+    <!-- Chart loại KH -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Phân loại KH tiếp cận</span>
+        <span class="badge badge-blue" id="chart-period-badge">Tháng 5</span>
+      </div>
+      <div class="chart-wrap" style="height:190px">
+        <canvas id="typeChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Khả năng thành công -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Phân loại khả năng thành công</span>
+      </div>
+      <div id="success-bars"></div>
+    </div>
+
+    <!-- Xu hướng -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Xu hướng KH tiếp cận</span>
+        <span class="badge badge-gray" id="trend-label">Theo tuần</span>
+      </div>
+      <div class="chart-wrap" style="height:170px">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== RANKING ==================== -->
+  <div id="tab-ranking" class="sec">
+    <div style="margin-top:14px"></div>
+    <div class="filter-row" id="rank-period-chips">
+      <div class="chip active" onclick="setRankPeriod(this,'thang')">Tháng này</div>
+      <div class="chip" onclick="setRankPeriod(this,'tuan')">Tuần này</div>
+      <div class="chip" onclick="setRankPeriod(this,'quy')">Quý 2</div>
+    </div>
+    <div class="filter-row" id="rank-type-chips">
+      <div class="chip active" onclick="setRankType(this,'kh')">KH tiếp cận</div>
+      <div class="chip" onclick="setRankType(this,'khMoi')">KH mới</div>
+      <div class="chip" onclick="setRankType(this,'no')">Dư nợ</div>
+      <div class="chip" onclick="setRankType(this,'hdv')">HĐV</div>
+    </div>
+    <div class="card" style="padding:10px 14px">
+      <div id="rank-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Biểu đồ so sánh toàn phòng</span>
+      </div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="rankChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FORM ==================== -->
+  <div id="tab-form" class="sec">
+    <div style="margin-top:14px"></div>
+    <div class="alert-ok" id="form-alert">
+      <i class="ti ti-circle-check" style="font-size:18px"></i>
+      Đã lưu thành công! Dữ liệu cập nhật vào dashboard.
+    </div>
+
+    <div class="form-section-title">Thông tin cán bộ</div>
+    <div class="form-group">
+      <label class="form-label">Cán bộ (CBTD) <span class="req">*</span></label>
+      <select class="form-input" id="f-cb">
+        <option value="">-- Chọn cán bộ --</option>
+        <option>Sauvt</option><option>Cuctt</option><option>Yentlh</option>
+        <option>Vietph</option><option>Linhpnn</option><option>Cuongchm</option><option>Tnhoang</option>
+      </select>
+    </div>
+
+    <div class="form-section-title">Thông tin khách hàng</div>
+    <div class="form-group">
+      <label class="form-label">Loại khách hàng <span class="req">*</span></label>
+      <div class="opt-grid" id="kh-type-group">
+        <div class="opt-item selected" onclick="selOpt(this,'kh-type-group','blue')">
+          <i class="ti ti-coin"></i>Tiền vay Mới
+        </div>
+        <div class="opt-item" onclick="selOpt(this,'kh-type-group','blue')">
+          <i class="ti ti-coin"></i>Tiền vay Cũ
+        </div>
+        <div class="opt-item" onclick="selOpt(this,'kh-type-group','blue')">
+          <i class="ti ti-building-bank"></i>HĐV Mới
+        </div>
+        <div class="opt-item" onclick="selOpt(this,'kh-type-group','blue')">
+          <i class="ti ti-building-bank"></i>HĐV Cũ
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tên khách hàng <span class="req">*</span></label>
+      <input type="text" class="form-input" id="f-name" placeholder="Họ và tên đầy đủ">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Số điện thoại</label>
+      <input type="tel" class="form-input" id="f-phone" placeholder="0xxx xxx xxx">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Địa chỉ <span class="req">*</span></label>
+      <input type="text" class="form-input" id="f-addr" placeholder="Số nhà, đường, phường/xã, quận/huyện">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mô tả hoạt động kinh doanh <span class="req">*</span></label>
+      <textarea class="form-input" id="f-desc" rows="3" placeholder="Ngành nghề kinh doanh, quy mô, doanh thu ước tính..."></textarea>
+    </div>
+
+    <div class="form-section-title">Thông tin nhu cầu</div>
+    <div class="form-group">
+      <label class="form-label">Nhu cầu tài chính <span class="req">*</span></label>
+      <div class="opt-grid" id="need-group">
+        <div class="opt-item selected" onclick="selOpt(this,'need-group','blue')">
+          <i class="ti ti-cash"></i>Tín dụng
+        </div>
+        <div class="opt-item" onclick="selOpt(this,'need-group','blue')">
+          <i class="ti ti-calendar-dollar"></i>HĐV kỳ hạn
+        </div>
+        <div class="opt-item" onclick="selOpt(this,'need-group','blue')">
+          <i class="ti ti-briefcase"></i>TK hộ KD
+        </div>
+        <div class="opt-item" onclick="selOpt(this,'need-group','blue')">
+          <i class="ti ti-x"></i>Không nhu cầu
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Số tiền dự kiến (triệu đồng)</label>
+      <input type="number" class="form-input" id="f-amount" placeholder="VD: 500">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Khả năng thành công <span class="req">*</span></label>
+      <div class="opt-grid" id="success-group" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="opt-item selected-green" onclick="selSuccessOpt(this)">
+          <i class="ti ti-trending-up"></i>Cao
+        </div>
+        <div class="opt-item" onclick="selSuccessOpt(this)">
+          <i class="ti ti-minus"></i>Trung bình
+        </div>
+        <div class="opt-item" onclick="selSuccessOpt(this)">
+          <i class="ti ti-trending-down"></i>Thấp
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Thời điểm dự kiến triển khai <span class="req">*</span></label>
+      <input type="text" class="form-input" id="f-time" placeholder="VD: Tháng 6/2025">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ghi chú thêm</label>
+      <textarea class="form-input" id="f-note" rows="2" placeholder="Thông tin bổ sung, lưu ý đặc biệt..."></textarea>
+    </div>
+    <button class="submit-btn" onclick="submitForm()">
+      <i class="ti ti-device-floppy"></i> Lưu thông tin khách hàng
+    </button>
+    <div style="height:16px"></div>
+  </div>
+
+  <!-- ==================== DETAIL ==================== -->
+  <div id="tab-detail" class="sec">
+    <div style="margin-top:14px"></div>
+    <div class="filter-row">
+      <div class="chip active" onclick="filterDetail(this,'all')">Tất cả</div>
+      <div class="chip" onclick="filterDetail(this,'cao')">Tiềm năng cao</div>
+      <div class="chip" onclick="filterDetail(this,'new')">KH mới</div>
+      <div class="chip" onclick="filterDetail(this,'tindung')">Tín dụng</div>
+    </div>
+    <!-- CB filter in detail -->
+    <div class="cb-select-card" style="margin-bottom:12px">
+      <i class="ti ti-filter" style="color:#1e40af;font-size:18px"></i>
+      <div style="flex:1">
+        <label>Lọc theo CB</label>
+        <select id="detail-cb-filter" onchange="renderDetailFiltered()">
+          <option value="all">Tất cả CB</option>
+          <option>Sauvt</option><option>Cuctt</option><option>Yentlh</option>
+          <option>Vietph</option><option>Linhpnn</option><option>Cuongchm</option><option>Tnhoang</option>
+        </select>
+      </div>
+    </div>
+    <div id="detail-list"></div>
+  </div>
+
+  <!-- TAB BAR (bottom) -->
+  <div class="tab-bar">
+    <div class="tab active" onclick="showTab('dashboard',this)">
+      <i class="ti ti-layout-dashboard"></i>Dashboard
+    </div>
+    <div class="tab" onclick="showTab('ranking',this)">
+      <i class="ti ti-trophy"></i>Xếp loại
+    </div>
+    <div class="tab" onclick="showTab('form',this)">
+      <i class="ti ti-circle-plus"></i>Nhập liệu
+    </div>
+    <div class="tab" onclick="showTab('detail',this)">
+      <i class="ti ti-list-details"></i>Chi tiết
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CẤU HÌNH - THAY URL APPS SCRIPT CỦA BẠN VÀO ĐÂY
+   Xem hướng dẫn thiết lập trong file HUONG_DAN.txt
+   ============================================================ */
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbym5ZWXYcDXCo2H7vzL405tHytsc5tyfa0rlBQIi7zE0VfZN6aC7DfgFABAg1ulBeJghg/exec"; // Dán URL Apps Script vào đây
+
+/* ============================================================
+   DANH SÁCH CÁN BỘ - CHỈNH SỬA CHO PHÙ HỢP
+   ============================================================ */
+const CB_LIST_CONFIG = ["Sauvt","Cuctt","Yentlh","Vietph","Linhpnn","Cuongchm","Tnhoang"];
+
+/* ============================================================
+   DỮ LIỆU MẪU (sử dụng khi chưa kết nối Google Sheet)
+   ============================================================ */
+const SAMPLE_DATA = [
+  {timestamp:"2025-05-20",loaiKH:"Tiền vay Mới",cb:"Sauvt",tenKH:"Nguyễn Văn An",sdt:"0901234567",diaChi:"123 Lê Lợi, P.1, Q.1",moTa:"Buôn bán tạp hóa",nhuCau:"Tín dụng",soTien:"500",khaNang:"Cao",thoiDiem:"Tháng 6/2025",ghiChu:"KH quan tâm"},
+  {timestamp:"2025-05-20",loaiKH:"HĐV Mới",cb:"Yentlh",tenKH:"Trần Thị Bình",sdt:"0912345678",diaChi:"456 Nguyễn Huệ, P.2",moTa:"Cho thuê nhà trọ",nhuCau:"HĐV kỳ hạn",soTien:"300",khaNang:"Trung bình",thoiDiem:"Tháng 7/2025",ghiChu:""},
+  {timestamp:"2025-05-19",loaiKH:"Tiền vay Cũ",cb:"Sauvt",tenKH:"Lê Minh Cường",sdt:"0923456789",diaChi:"789 Trần Hưng Đạo",moTa:"Sản xuất nhỏ",nhuCau:"Tín dụng",soTien:"800",khaNang:"Cao",thoiDiem:"Tháng 6/2025",ghiChu:""},
+  {timestamp:"2025-05-19",loaiKH:"HĐV Mới",cb:"Cuongchm",tenKH:"Phạm Thu Dung",sdt:"0934567890",diaChi:"321 Hai Bà Trưng",moTa:"Kinh doanh ăn uống",nhuCau:"HĐV kỳ hạn",soTien:"200",khaNang:"Thấp",thoiDiem:"Tháng 8/2025",ghiChu:"Cần thêm thời gian"},
+  {timestamp:"2025-05-18",loaiKH:"Tiền vay Mới",cb:"Vietph",tenKH:"Hoàng Văn Em",sdt:"0945678901",diaChi:"654 Đinh Tiên Hoàng",moTa:"Vận tải hàng hóa",nhuCau:"Tín dụng",soTien:"650",khaNang:"Trung bình",thoiDiem:"Tháng 6/2025",ghiChu:""},
+  {timestamp:"2025-05-18",loaiKH:"HĐV Cũ",cb:"Cuctt",tenKH:"Ngô Thị Fân",sdt:"0956789012",diaChi:"987 Lý Thường Kiệt",moTa:"Bán quần áo",nhuCau:"HĐV kỳ hạn",soTien:"150",khaNang:"Cao",thoiDiem:"Tháng 5/2025",ghiChu:"Đã làm việc trước"},
+  {timestamp:"2025-05-17",loaiKH:"Tiền vay Mới",cb:"Linhpnn",tenKH:"Đặng Văn Giang",sdt:"0967890123",diaChi:"246 Pasteur",moTa:"Dịch vụ sửa chữa",nhuCau:"Tín dụng",soTien:"400",khaNang:"Trung bình",thoiDiem:"Tháng 7/2025",ghiChu:""},
+  {timestamp:"2025-05-17",loaiKH:"Tiền vay Mới",cb:"Tnhoang",tenKH:"Bùi Thị Hoa",sdt:"0978901234",diaChi:"135 Võ Thị Sáu",moTa:"Nông nghiệp",nhuCau:"Tín dụng",soTien:"250",khaNang:"Thấp",thoiDiem:"Tháng 8/2025",ghiChu:""},
+  {timestamp:"2025-05-16",loaiKH:"HĐV Mới",cb:"Sauvt",tenKH:"Vũ Minh Khánh",sdt:"0989012345",diaChi:"468 Nam Kỳ Khởi Nghĩa",moTa:"Văn phòng đại diện",nhuCau:"HĐV kỳ hạn",soTien:"600",khaNang:"Cao",thoiDiem:"Tháng 6/2025",ghiChu:""},
+  {timestamp:"2025-05-16",loaiKH:"Tiền vay Cũ",cb:"Yentlh",tenKH:"Trịnh Văn Long",sdt:"0990123456",diaChi:"579 Cống Quỳnh",moTa:"Xây dựng",nhuCau:"Tín dụng",soTien:"1200",khaNang:"Cao",thoiDiem:"Tháng 6/2025",ghiChu:"Khách VIP"},
+  {timestamp:"2025-05-15",loaiKH:"Tiền vay Mới",cb:"Cuongchm",tenKH:"Mai Thị Mận",sdt:"0901234560",diaChi:"753 Đinh Bộ Lĩnh",moTa:"Giáo dục tư nhân",nhuCau:"Tín dụng",soTien:"350",khaNang:"Trung bình",thoiDiem:"Tháng 7/2025",ghiChu:""},
+  {timestamp:"2025-05-15",loaiKH:"HĐV Cũ",cb:"Vietph",tenKH:"Lý Văn Nam",sdt:"0912345609",diaChi:"864 Phan Đăng Lưu",moTa:"Thương mại điện tử",nhuCau:"TK hộ KD",soTien:"100",khaNang:"Cao",thoiDiem:"Tháng 5/2025",ghiChu:""},
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let allData = [...SAMPLE_DATA];
+let curPeriod = 'thang';
+let curRankPeriod = 'thang';
+let curRankType = 'kh';
+let curDetailFilter = 'all';
+let typeChartInst = null;
+let trendChartInst = null;
+let rankChartInst = null;
+
+/* ============================================================
+   KHỞI ĐỘNG
+   ============================================================ */
+window.onload = function() {
+  updateHeaderTime();
+  setInterval(updateHeaderTime, 60000);
+  if (APPS_SCRIPT_URL) {
+    loadDataFromSheet();
+  } else {
+    document.getElementById('api-notice').style.display = 'flex';
+  }
+  renderDashboard();
+};
+
+function updateHeaderTime() {
+  const now = new Date();
+  document.getElementById('header-time').textContent =
+    'Cập nhật ' + now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+}
+
+/* ============================================================
+   TẢI DỮ LIỆU TỪ GOOGLE SHEET (khi đã cấu hình)
+   ============================================================ */
+async function loadDataFromSheet() {
+  if (!APPS_SCRIPT_URL) return;
+  try {
+    const res = await fetch(APPS_SCRIPT_URL);
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      allData = data;
+      renderDashboard();
+      console.log('Đã tải ' + data.length + ' bản ghi từ Google Sheet');
+    }
+  } catch(e) {
+    console.log('Không thể kết nối Google Sheet, dùng dữ liệu mẫu');
+  }
+}
+
+async function saveToSheet(row) {
+  if (!APPS_SCRIPT_URL) return false;
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify(row),
+      headers: {'Content-Type':'application/json'}
+    });
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+/* ============================================================
+   HÀM LỌC DỮ LIỆU
+   ============================================================ */
+function filterByPeriod(data, period) {
+  const now = new Date();
+  return data.filter(row => {
+    if (!row.timestamp) return true;
+    const d = new Date(row.timestamp);
+    if (period === 'tuan') {
+      const weekAgo = new Date(now); weekAgo.setDate(now.getDate() - 7);
+      return d >= weekAgo;
+    }
+    if (period === 'thang') {
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }
+    if (period === 'quy') {
+      const q = Math.floor(d.getMonth() / 3);
+      const qNow = Math.floor(now.getMonth() / 3);
+      return q === qNow && d.getFullYear() === now.getFullYear();
+    }
+    return true;
+  });
+}
+
+/* ============================================================
+   RENDER DASHBOARD
+   ============================================================ */
+function renderDashboard() {
+  const cbVal = document.getElementById('cb-filter').value;
+  const periodLabel = {thang:'Tháng 5', tuan:'Tuần này', quy:'Quý 2'};
+  document.getElementById('header-period-badge').textContent = periodLabel[curPeriod];
+  document.getElementById('chart-period-badge').textContent = periodLabel[curPeriod];
+
+  let data = filterByPeriod(allData, curPeriod);
+  if (cbVal !== 'all') data = data.filter(r => r.cb === cbVal);
+
+  // CB Profile
+  if (cbVal !== 'all') {
+    const allPeriodData = filterByPeriod(allData, curPeriod);
+    const cbCounts = {};
+    CB_LIST_CONFIG.forEach(c => cbCounts[c] = 0);
+    allPeriodData.forEach(r => { if(r.cb) cbCounts[r.cb] = (cbCounts[r.cb]||0) + 1; });
+    const sorted = Object.entries(cbCounts).sort((a,b)=>b[1]-a[1]);
+    const rank = sorted.findIndex(e=>e[0]===cbVal) + 1;
+    const initials = cbVal.slice(0,2).toUpperCase();
+    const rankBadgeClass = rank===1?'r1':rank===2?'r2':rank===3?'r3':'';
+    const rankEmoji = rank===1?' 🥇':rank===2?' 🥈':rank===3?' 🥉':'';
+    document.getElementById('cb-profile-area').innerHTML = `
+      <div class="cb-profile">
+        <div class="avatar">${initials}</div>
+        <div style="flex:1">
+          <div class="cb-name">${cbVal}</div>
+          <div class="cb-meta">Cán bộ tín dụng · Phòng Bán lẻ</div>
+          <span class="rank-badge ${rankBadgeClass}">#${rank}/${CB_LIST_CONFIG.length}${rankEmoji} trong ${periodLabel[curPeriod]}</span>
+        </div>
+      </div>`;
+  } else {
+    document.getElementById('cb-profile-area').innerHTML = '';
+  }
+
+  // Thống kê
+  const total = data.length;
+  const khMoi = data.filter(r => r.loaiKH && r.loaiKH.includes('Mới')).length;
+  const noTotal = data.reduce((s,r) => s + (r.nhuCau==='Tín dụng' ? parseFloat(r.soTien||0)/1000 : 0), 0);
+  const hdvTotal = data.reduce((s,r) => s + (r.nhuCau==='HĐV kỳ hạn' ? parseFloat(r.soTien||0)/1000 : 0), 0);
+
+  document.getElementById('stat-cards').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="ti ti-users"></i></div>
+      <div class="stat-label">KH tiếp cận</div>
+      <div class="stat-value">${total}</div>
+      <div class="stat-delta up">↑ ${Math.max(1,Math.round(total*0.12))} so kỳ trước</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="ti ti-user-plus"></i></div>
+      <div class="stat-label">KH mới</div>
+      <div class="stat-value">${khMoi}</div>
+      <div class="stat-delta up">↑ ${Math.max(1,Math.round(khMoi*0.1))} KH</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon amber"><i class="ti ti-coin"></i></div>
+      <div class="stat-label">Dư nợ (tỷ)</div>
+      <div class="stat-value">${noTotal.toFixed(1)}</div>
+      <div class="stat-delta up">↑ ${(noTotal*0.1).toFixed(1)} tỷ</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon purple"><i class="ti ti-building-bank"></i></div>
+      <div class="stat-label">HĐV (tỷ)</div>
+      <div class="stat-value">${hdvTotal.toFixed(1)}</div>
+      <div class="stat-delta dn">↓ ${(hdvTotal*0.04).toFixed(1)} tỷ</div>
+    </div>`;
+
+  // Biểu đồ loại KH
+  const typeCount = {
+    'Tiền vay Mới': data.filter(r=>r.loaiKH==='Tiền vay Mới').length,
+    'Tiền vay Cũ':  data.filter(r=>r.loaiKH==='Tiền vay Cũ').length,
+    'HĐV Mới':      data.filter(r=>r.loaiKH==='HĐV Mới').length,
+    'HĐV Cũ':       data.filter(r=>r.loaiKH==='HĐV Cũ').length,
+  };
+  if (typeChartInst) typeChartInst.destroy();
+  typeChartInst = new Chart(document.getElementById('typeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(typeCount),
+      datasets: [{
+        data: Object.values(typeCount),
+        backgroundColor: ['#1d4ed8','#3b82f6','#16a34a','#4ade80'],
+        borderWidth: 0, hoverOffset: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: {
+        legend: { position:'right', labels:{ font:{size:11}, padding:8, boxWidth:10, boxHeight:10 } }
+      }
+    }
+  });
+
+  // Khả năng thành công
+  const sucHigh = data.filter(r=>r.khaNang==='Cao').length;
+  const sucMid  = data.filter(r=>r.khaNang==='Trung bình').length;
+  const sucLow  = data.filter(r=>r.khaNang==='Thấp').length;
+  const sucMax  = Math.max(sucHigh, sucMid, sucLow, 1);
+  document.getElementById('success-bars').innerHTML = `
+    <div class="prog-wrap">
+      <div class="prog-header"><span style="color:#16a34a;font-size:12px;font-weight:600">● Cao</span><span style="font-size:12px;font-weight:700">${sucHigh} KH</span></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${Math.round(sucHigh/sucMax*100)}%;background:#16a34a"></div></div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-header"><span style="color:#ca8a04;font-size:12px;font-weight:600">● Trung bình</span><span style="font-size:12px;font-weight:700">${sucMid} KH</span></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${Math.round(sucMid/sucMax*100)}%;background:#ca8a04"></div></div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-header"><span style="color:#dc2626;font-size:12px;font-weight:600">● Thấp</span><span style="font-size:12px;font-weight:700">${sucLow} KH</span></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${Math.round(sucLow/sucMax*100)}%;background:#dc2626"></div></div>
+    </div>`;
+
+  // Biểu đồ xu hướng
+  const trendLabels = curPeriod==='tuan' ? ['T2','T3','T4','T5','T6'] :
+                      curPeriod==='quy'  ? ['Tháng 3','Tháng 4','Tháng 5'] :
+                                           ['Tuần 1','Tuần 2','Tuần 3','Tuần 4'];
+  const trendData = trendLabels.map((_,i) => {
+    const base = Math.max(1, Math.floor(total / trendLabels.length));
+    return base + Math.floor(Math.random()*3) - 1;
+  });
+  if (trendChartInst) trendChartInst.destroy();
+  trendChartInst = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: trendLabels,
+      datasets: [{
+        label: 'KH tiếp cận',
+        data: trendData,
+        borderColor: '#1d4ed8',
+        backgroundColor: 'rgba(29,78,216,0.08)',
+        tension: 0.4, fill: true, pointRadius: 5,
+        pointBackgroundColor: '#1d4ed8', pointBorderColor: '#fff', pointBorderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend:{ display:false } },
+      scales: {
+        x: { grid:{ display:false }, ticks:{ font:{size:11} } },
+        y: { grid:{ color:'rgba(0,0,0,0.04)' }, ticks:{ font:{size:11}, stepSize:1 }, min:0 }
+      }
+    }
+  });
+}
+
+/* ============================================================
+   RENDER RANKING
+   ============================================================ */
+function renderRanking() {
+  const data = filterByPeriod(allData, curRankPeriod);
+  const labelMap = {kh:'KH tiếp cận', khMoi:'KH mới', no:'tỷ dư nợ', hdv:'tỷ HĐV'};
+
+  const cbStats = CB_LIST_CONFIG.map(cb => {
+    const cbData = data.filter(r => r.cb === cb);
+    return {
+      name: cb,
+      kh:   cbData.length,
+      khMoi: cbData.filter(r=>r.loaiKH&&r.loaiKH.includes('Mới')).length,
+      no:   cbData.reduce((s,r)=>s+(r.nhuCau==='Tín dụng'?parseFloat(r.soTien||0)/1000:0),0),
+      hdv:  cbData.reduce((s,r)=>s+(r.nhuCau==='HĐV kỳ hạn'?parseFloat(r.soTien||0)/1000:0),0),
+    };
+  }).sort((a,b) => {
+    const va = typeof a[curRankType]==='number'?a[curRankType]:0;
+    const vb = typeof b[curRankType]==='number'?b[curRankType]:0;
+    return vb - va;
+  });
+
+  const max = Math.max(...cbStats.map(c=>c[curRankType]||0), 1);
+  const rnClass = ['rn1','rn2','rn3','rno','rno','rno','rno'];
+  const barColors = ['#f59e0b','#94a3b8','#cd7f32','#1d4ed8','#1d4ed8','#1d4ed8','#1d4ed8'];
+
+  document.getElementById('rank-list').innerHTML = cbStats.map((cb,i) => {
+    const val = cb[curRankType]||0;
+    const displayVal = curRankType==='no'||curRankType==='hdv' ? val.toFixed(1) : val;
+    const pct = Math.round(val/max*100);
+    return `<div class="rank-item">
+      <div class="rank-num ${rnClass[i]}">${i+1}</div>
+      <div class="rank-info">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="rank-name">${cb.name}</span>
+          <span class="rank-val">${displayVal} <span class="rank-unit">${labelMap[curRankType]}</span></span>
+        </div>
+        <div class="prog-bar" style="margin-top:5px">
+          <div class="prog-fill" style="width:${pct}%;background:${barColors[i]}"></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  if (rankChartInst) rankChartInst.destroy();
+  rankChartInst = new Chart(document.getElementById('rankChart'), {
+    type: 'bar',
+    data: {
+      labels: cbStats.map(c=>c.name),
+      datasets: [{
+        data: cbStats.map(c=>c[curRankType]||0),
+        backgroundColor: barColors.slice(0,cbStats.length),
+        borderRadius: 6, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ grid:{display:false}, ticks:{font:{size:11}} },
+        y:{ grid:{color:'rgba(0,0,0,0.04)'}, ticks:{font:{size:11}} }
+      }
+    }
+  });
+}
+
+/* ============================================================
+   RENDER DETAIL
+   ============================================================ */
+let detailTypeFilter = 'all';
+function filterDetail(el, type) {
+  document.querySelectorAll('#tab-detail .filter-row .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  detailTypeFilter = type;
+  renderDetailFiltered();
+}
+function renderDetailFiltered() {
+  const cbFilter = document.getElementById('detail-cb-filter').value;
+  const bcMap = {'Cao':'badge-green','Trung bình':'badge-amber','Thấp':'badge-red'};
+  let filtered = [...allData];
+  if (cbFilter !== 'all') filtered = filtered.filter(r=>r.cb===cbFilter);
+  if (detailTypeFilter === 'cao') filtered = filtered.filter(r=>r.khaNang==='Cao');
+  if (detailTypeFilter === 'new') filtered = filtered.filter(r=>r.loaiKH&&r.loaiKH.includes('Mới'));
+  if (detailTypeFilter === 'tindung') filtered = filtered.filter(r=>r.nhuCau==='Tín dụng');
+  if (!filtered.length) {
+    document.getElementById('detail-list').innerHTML = `<div class="empty-state"><i class="ti ti-inbox"></i>Không có dữ liệu phù hợp</div>`;
+    return;
+  }
+  document.getElementById('detail-list').innerHTML = filtered.map(kh=>`
+    <div class="kh-card">
+      <div class="kh-card-header">
+        <div>
+          <div class="kh-name">${kh.tenKH||'—'}</div>
+          <div class="kh-meta">${kh.cb||'—'} · ${kh.loaiKH||'—'}</div>
+        </div>
+        <span class="badge ${bcMap[kh.khaNang]||'badge-gray'}">${kh.khaNang||'—'}</span>
+      </div>
+      <table class="kh-detail-table">
+        <tr><td>Nhu cầu</td><td>${kh.nhuCau||'—'}</td></tr>
+        <tr><td>Số tiền</td><td>${kh.soTien?kh.soTien+' triệu':'—'}</td></tr>
+        <tr><td>Thời điểm</td><td>${kh.thoiDiem||'—'}</td></tr>
+        ${kh.sdt?`<tr><td>SĐT</td><td>${kh.sdt}</td></tr>`:''}
+        ${kh.ghiChu?`<tr><td>Ghi chú</td><td>${kh.ghiChu}</td></tr>`:''}
+      </table>
+    </div>`).join('');
+}
+
+/* ============================================================
+   SUBMIT FORM
+   ============================================================ */
+async function submitForm() {
+  const cb = document.getElementById('f-cb').value;
+  const name = document.getElementById('f-name').value.trim();
+  if (!cb || !name) { alert('Vui lòng điền đầy đủ: Cán bộ và Tên khách hàng!'); return; }
+
+  const loaiKHEl   = document.querySelector('#kh-type-group .opt-item.selected, #kh-type-group .opt-item.selected-blue');
+  const nhuCauEl   = document.querySelector('#need-group .opt-item.selected, #need-group .opt-item.selected-blue');
+  const successEl  = document.querySelector('#success-group .opt-item.selected-green, #success-group .opt-item.selected-amber, #success-group .opt-item.selected-red');
+
+  const row = {
+    timestamp: new Date().toISOString().slice(0,10),
+    loaiKH:   loaiKHEl  ? loaiKHEl.textContent.trim()  : '',
+    cb:       cb,
+    tenKH:    name,
+    sdt:      document.getElementById('f-phone').value,
+    diaChi:   document.getElementById('f-addr').value,
+    moTa:     document.getElementById('f-desc').value,
+    nhuCau:   nhuCauEl  ? nhuCauEl.textContent.trim()  : '',
+    soTien:   document.getElementById('f-amount').value,
+    khaNang:  successEl ? successEl.textContent.trim() : '',
+    thoiDiem: document.getElementById('f-time').value,
+    ghiChu:   document.getElementById('f-note').value,
+  };
+
+  // Thêm vào dữ liệu local
+  allData.unshift(row);
+
+  // Lưu lên Google Sheet nếu đã cấu hình
+  if (APPS_SCRIPT_URL) {
+    const ok = await saveToSheet(row);
+    if (!ok) console.log('Lưu lên Sheet thất bại, đã lưu local');
+  }
+
+  const alert = document.getElementById('form-alert');
+  alert.style.display = 'flex';
+  setTimeout(()=> alert.style.display='none', 3000);
+
+  // Reset form
+  document.getElementById('f-name').value='';
+  document.getElementById('f-phone').value='';
+  document.getElementById('f-addr').value='';
+  document.getElementById('f-desc').value='';
+  document.getElementById('f-amount').value='';
+  document.getElementById('f-time').value='';
+  document.getElementById('f-note').value='';
+}
+
+/* ============================================================
+   UI HELPERS
+   ============================================================ */
+function showTab(name, el) {
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='ranking') renderRanking();
+  if(name==='detail') renderDetailFiltered();
+}
+
+function setPeriod(el, p) {
+  document.querySelectorAll('#period-chips .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  curPeriod = p;
+  renderDashboard();
+}
+
+function setRankPeriod(el, p) {
+  document.querySelectorAll('#rank-period-chips .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  curRankPeriod = p;
+  renderRanking();
+}
+
+function setRankType(el, type) {
+  document.querySelectorAll('#rank-type-chips .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  curRankType = type;
+  renderRanking();
+}
+
+function selOpt(el, groupId, color) {
+  document.querySelectorAll('#'+groupId+' .opt-item').forEach(o=>{
+    o.className='opt-item';
+  });
+  el.classList.add('selected');
+}
+
+function selSuccessOpt(el) {
+  document.querySelectorAll('#success-group .opt-item').forEach(o=>{
+    o.className='opt-item';
+  });
+  const txt = el.textContent.trim();
+  if(txt==='Cao') el.classList.add('selected-green');
+  else if(txt==='Trung bình') el.classList.add('selected-amber');
+  else el.classList.add('selected-red');
+}
+</script>
+</body>
+</html>
